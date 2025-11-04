@@ -1,0 +1,678 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:youtube_player_flutter/youtube_player_flutter.dart';
+
+void main() {
+  runApp(const EduCoinApp());
+}
+
+class EduCoinApp extends StatelessWidget {
+  const EduCoinApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'EduCoin',
+      theme: ThemeData(
+        primarySwatch: Colors.deepPurple,
+        textTheme: GoogleFonts.poppinsTextTheme(),
+      ),
+      debugShowCheckedModeBanner: false,
+      home: const SplashScreen(),
+    );
+  }
+}
+
+//
+// ---------------- SPLASH SCREEN ----------------
+//
+class SplashScreen extends StatefulWidget {
+  const SplashScreen({super.key});
+
+  @override
+  State<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<SplashScreen> {
+  @override
+  void initState() {
+    super.initState();
+    Timer(const Duration(seconds: 3), () {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const CreateProfilePage()),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.deepPurple.shade100,
+      body: Center(
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          const Icon(Icons.school, size: 120, color: Colors.deepPurple),
+          const SizedBox(height: 20),
+          Text(
+            "EduCoin",
+            style: GoogleFonts.poppins(
+              fontSize: 34,
+              fontWeight: FontWeight.bold,
+              color: Colors.deepPurple,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            "Learn • Earn • Grow",
+            style: GoogleFonts.poppins(
+              fontSize: 16,
+              color: Colors.deepPurple.shade700,
+              fontStyle: FontStyle.italic,
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+//
+// ---------------- CREATE PROFILE PAGE ----------------
+//
+class CreateProfilePage extends StatefulWidget {
+  const CreateProfilePage({super.key});
+
+  @override
+  State<CreateProfilePage> createState() => _CreateProfilePageState();
+}
+
+class _CreateProfilePageState extends State<CreateProfilePage> {
+  final nameCtrl = TextEditingController();
+  final emailCtrl = TextEditingController();
+  final passCtrl = TextEditingController();
+  bool hidePassword = true;
+
+  void saveProfile() {
+    if (nameCtrl.text.isEmpty ||
+        emailCtrl.text.isEmpty ||
+        passCtrl.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Please fill all fields")),
+      );
+      return;
+    }
+
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => LoginPage(
+          name: nameCtrl.text,
+          email: emailCtrl.text,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.deepPurple.shade50,
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const CircleAvatar(
+                radius: 50,
+                backgroundColor: Colors.deepPurple,
+                child: Icon(Icons.person, size: 80, color: Colors.white),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                "Create Your Profile",
+                style: GoogleFonts.poppins(
+                  fontSize: 26,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.deepPurple,
+                ),
+              ),
+              const SizedBox(height: 30),
+              TextField(
+                controller: nameCtrl,
+                decoration: const InputDecoration(
+                  labelText: "Full Name",
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.person),
+                ),
+              ),
+              const SizedBox(height: 15),
+              TextField(
+                controller: emailCtrl,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(
+                  labelText: "Email",
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.email),
+                ),
+              ),
+              const SizedBox(height: 15),
+              TextField(
+                controller: passCtrl,
+                obscureText: hidePassword,
+                decoration: InputDecoration(
+                  labelText: "Password",
+                  border: const OutlineInputBorder(),
+                  prefixIcon: const Icon(Icons.lock),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                        hidePassword ? Icons.visibility : Icons.visibility_off),
+                    onPressed: () {
+                      setState(() => hidePassword = !hidePassword);
+                    },
+                  ),
+                ),
+              ),
+              const SizedBox(height: 25),
+              ElevatedButton(
+                onPressed: saveProfile,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.deepPurple,
+                  minimumSize: const Size(double.infinity, 50),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                child: const Text(
+                  "Save and Continue",
+                  style: TextStyle(fontSize: 18, color: Colors.white),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+//
+// ---------------- LOGIN PAGE ----------------
+//
+class LoginPage extends StatefulWidget {
+  final String name;
+  final String email;
+  const LoginPage({super.key, required this.name, required this.email});
+
+  @override
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
+  final emailCtrl = TextEditingController();
+  final otpCtrl = TextEditingController();
+  bool otpSent = false;
+  final fixedOtp = "1234";
+
+  void sendOtp() {
+    if (!emailCtrl.text.contains("@")) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text("Enter a valid email")));
+      return;
+    }
+    setState(() {
+      otpSent = true;
+    });
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text("OTP is 1234")));
+  }
+
+  void verifyOtp() {
+    if (otpCtrl.text == fixedOtp) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => CoursesPage(name: widget.name, email: widget.email),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text("Wrong OTP")));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.deepPurple.shade100,
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.school, size: 100, color: Colors.deepPurple),
+              const SizedBox(height: 20),
+              Text("Welcome Back!",
+                  style: GoogleFonts.poppins(
+                      fontSize: 26,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.deepPurple)),
+              const SizedBox(height: 20),
+              TextField(
+                controller: emailCtrl,
+                decoration: const InputDecoration(
+                  labelText: "Email",
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.email),
+                ),
+              ),
+              if (otpSent)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: TextField(
+                    controller: otpCtrl,
+                    decoration: const InputDecoration(
+                      labelText: "Enter OTP",
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.lock),
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 25),
+              ElevatedButton(
+                onPressed: otpSent ? verifyOtp : sendOtp,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.deepPurple,
+                  minimumSize: const Size(double.infinity, 50),
+                ),
+                child: Text(otpSent ? "Verify OTP" : "Send OTP"),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+//
+// ---------------- REMAINING SCREENS ----------------
+// (Courses, CourseLevel, UploadProject, Payment, PaytmForm)
+//
+class CoursesPage extends StatefulWidget {
+  final String name;
+  final String email;
+  const CoursesPage({super.key, required this.name, required this.email});
+
+  @override
+  State<CoursesPage> createState() => _CoursesPageState();
+}
+
+class _CoursesPageState extends State<CoursesPage> {
+  int totalCoins = 0;
+
+  void addCoins(int c) {
+    setState(() {
+      totalCoins += c;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final courses = [
+      {
+        'title': 'Flutter Development',
+        'icon': Icons.flutter_dash,
+        'color': Colors.blue,
+        'videos': ['fq4N0hgOWzU']
+      },
+      {
+        'title': 'AI Basics',
+        'icon': Icons.memory,
+        'color': Colors.purple,
+        'videos': ['aircAruvnKk']
+      },
+    ];
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text("EduCoin Courses"),
+        backgroundColor: Colors.deepPurple,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.upload_file, color: Colors.white),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => UploadProjectPage(coins: totalCoins)),
+              );
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.account_balance_wallet_outlined,
+                color: Colors.white),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => PaymentPage(coins: totalCoins)),
+              );
+            },
+          ),
+        ],
+      ),
+      body: ListView.builder(
+        padding: const EdgeInsets.all(12),
+        itemCount: courses.length,
+        itemBuilder: (context, i) {
+          final c = courses[i];
+          return Card(
+            color: (c['color'] as Color).withOpacity(0.2),
+            child: ListTile(
+              leading: Icon(c['icon'] as IconData, color: c['color'] as Color),
+              title: Text(
+                c['title'] as String,
+                style: TextStyle(
+                    color: c['color'] as Color, fontWeight: FontWeight.bold),
+              ),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => CourseLevelPage(
+                    title: c['title'] as String,
+                    color: c['color'] as Color,
+                    videos: c['videos'] as List<String>,
+                    onComplete: () => addCoins(50),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class CourseLevelPage extends StatelessWidget {
+  final String title;
+  final Color color;
+  final List<String> videos;
+  final VoidCallback onComplete;
+  const CourseLevelPage(
+      {super.key,
+      required this.title,
+      required this.color,
+      required this.videos,
+      required this.onComplete});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(title), backgroundColor: color),
+      body: ListView.builder(
+        padding: const EdgeInsets.all(12),
+        itemCount: videos.length,
+        itemBuilder: (context, i) {
+          final videoId = videos[i];
+          return Card(
+            color: color.withOpacity(0.1),
+            child: ExpansionTile(
+              title: Text(
+                "Level ${i + 1}",
+                style:
+                    TextStyle(color: color, fontWeight: FontWeight.bold),
+              ),
+              children: [
+                YoutubePlayer(
+                  controller: YoutubePlayerController(
+                    initialVideoId: videoId,
+                    flags: const YoutubePlayerFlags(autoPlay: false),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                ElevatedButton(
+                  onPressed: () {
+                    onComplete();
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                        content:
+                            Text("Level completed! +50 coins earned 🎉")));
+                  },
+                  style: ElevatedButton.styleFrom(backgroundColor: color),
+                  child: const Text("Solve Puzzle"),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class UploadProjectPage extends StatefulWidget {
+  final int coins;
+  const UploadProjectPage({super.key, required this.coins});
+
+  @override
+  State<UploadProjectPage> createState() => _UploadProjectPageState();
+}
+
+class _UploadProjectPageState extends State<UploadProjectPage> {
+  final titleCtrl = TextEditingController();
+  final descCtrl = TextEditingController();
+
+  void upload() {
+    if (titleCtrl.text.isEmpty || descCtrl.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Please fill all fields")));
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text("Project uploaded successfully 🎉 +100 Coins")));
+    Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar:
+          AppBar(title: const Text("Upload Project"), backgroundColor: Colors.deepPurple),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(children: [
+          const Icon(Icons.cloud_upload, size: 100, color: Colors.deepPurple),
+          const SizedBox(height: 20),
+          TextField(
+              controller: titleCtrl,
+              decoration: const InputDecoration(labelText: "Project Title")),
+          TextField(
+              controller: descCtrl,
+              decoration: const InputDecoration(labelText: "Description")),
+          const SizedBox(height: 20),
+          ElevatedButton(
+              onPressed: upload,
+              style:
+                  ElevatedButton.styleFrom(backgroundColor: Colors.deepPurple),
+              child: const Text("Upload"))
+        ]),
+      ),
+    );
+  }
+}
+
+class PaymentPage extends StatefulWidget {
+  final int coins;
+  const PaymentPage({super.key, required this.coins});
+
+  @override
+  State<PaymentPage> createState() => _PaymentPageState();
+}
+
+class _PaymentPageState extends State<PaymentPage> {
+  int selectedCoins = 0;
+  double totalMoney = 0;
+
+  void selectCoins(int coins) {
+    setState(() {
+      selectedCoins = coins;
+      totalMoney = coins * 0.1;
+    });
+  }
+
+  void payNow(String method) {
+    if (selectedCoins == 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Please select a coin pack first")));
+      return;
+    }
+
+    if (method == "Paytm") {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+            builder: (_) => PaytmFormPage(amount: totalMoney)),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Payment successful using $method ✅")));
+      Navigator.pop(context);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final coinPacks = [100, 200, 500, 1000];
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text("Buy or Convert EduCoins"),
+        backgroundColor: Colors.deepPurple,
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(children: [
+          const Icon(Icons.payments, size: 100, color: Colors.deepPurple),
+          const SizedBox(height: 20),
+          Text("Your Coins: ${widget.coins}",
+              style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.deepPurple)),
+          const SizedBox(height: 20),
+          Expanded(
+            child: ListView(
+              children: coinPacks.map((pack) {
+                return Card(
+                  color: selectedCoins == pack
+                      ? Colors.deepPurple.shade100
+                      : Colors.white,
+                  child: ListTile(
+                    leading: const Icon(Icons.monetization_on,
+                        color: Colors.deepPurple),
+                    title: Text(
+                        "$pack Coins - ₹${(pack * 0.1).toStringAsFixed(0)}"),
+                    onTap: () => selectCoins(pack),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+          if (selectedCoins > 0)
+            Text("Total: ₹${totalMoney.toStringAsFixed(2)}",
+                style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.deepPurple)),
+          const SizedBox(height: 20),
+          Wrap(
+            spacing: 10,
+            children: [
+              ElevatedButton.icon(
+                  onPressed: () => payNow("GPay"),
+                  style:
+                      ElevatedButton.styleFrom(backgroundColor: Colors.green),
+                  icon: const Icon(Icons.account_balance_wallet),
+                  label: const Text("GPay")),
+              ElevatedButton.icon(
+                  onPressed: () => payNow("Paytm"),
+                  style:
+                      ElevatedButton.styleFrom(backgroundColor: Colors.blue),
+                  icon: const Icon(Icons.payment),
+                  label: const Text("Paytm")),
+              ElevatedButton.icon(
+                  onPressed: () => payNow("PhonePe"),
+                  style:
+                      ElevatedButton.styleFrom(backgroundColor: Colors.purple),
+                  icon: const Icon(Icons.phone_android),
+                  label: const Text("PhonePe")),
+            ],
+          )
+        ]),
+      ),
+    );
+  }
+}
+
+class PaytmFormPage extends StatefulWidget {
+  final double amount;
+  const PaytmFormPage({super.key, required this.amount});
+
+  @override
+  State<PaytmFormPage> createState() => _PaytmFormPageState();
+}
+
+class _PaytmFormPageState extends State<PaytmFormPage> {
+  final nameCtrl = TextEditingController();
+  final phoneCtrl = TextEditingController();
+  final upiCtrl = TextEditingController();
+
+  void submitPayment() {
+    if (nameCtrl.text.isEmpty ||
+        phoneCtrl.text.isEmpty ||
+        upiCtrl.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Please fill all details")));
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content:
+            Text("Payment of ₹${widget.amount} successful via Paytm ✅")));
+    Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar:
+          AppBar(title: const Text("Paytm Payment"), backgroundColor: Colors.blue),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(children: [
+          const Icon(Icons.account_balance_wallet,
+              size: 100, color: Colors.blue),
+          const SizedBox(height: 20),
+          TextField(
+              controller: nameCtrl,
+              decoration: const InputDecoration(labelText: "Full Name")),
+          TextField(
+              controller: phoneCtrl,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(labelText: "Phone Number")),
+          TextField(
+              controller: upiCtrl,
+              decoration: const InputDecoration(labelText: "UPI ID")),
+          const SizedBox(height: 20),
+          ElevatedButton(
+              onPressed: submitPayment,
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.blue),
+              child: const Text("Pay Now"))
+        ]),
+      ),
+    );
+  }
+}
